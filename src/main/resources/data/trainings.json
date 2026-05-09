@@ -1,0 +1,80 @@
+[
+  {
+    "id": 1,
+    "trainingName": "Morning Fitness",
+    "trainingType": "FITNESS",
+    "trainingDate": "2026-05-01",
+    "trainingDuration": 60,
+    "trainer": {
+      "id": 1,
+      "firstName": "David",
+      "lastName": "Wilson",
+      "username": "David.Wilson",
+      "password": "Tr56Yh89Kl",
+      "active": true,
+      "specialization": "FITNESS"
+    },
+    "trainee": {
+      "id": 1,
+      "firstName": "John",
+      "lastName": "Smith",
+      "username": "John.Smith",
+      "password": "aB12xY78pq",
+      "active": true,
+      "dateOfBirth": "1998-05-10",
+      "address": "12 Main Street"
+    }
+  },
+  {
+    "id": 2,
+    "trainingName": "Evening Yoga",
+    "trainingType": "YOGA",
+    "trainingDate": "2026-05-02",
+    "trainingDuration": 90,
+    "trainer": {
+      "id": 2,
+      "firstName": "Sophia",
+      "lastName": "Taylor",
+      "username": "Sophia.Taylor",
+      "password": "Bn45Ui90Po",
+      "active": true,
+      "specialization": "YOGA"
+    },
+    "trainee": {
+      "id": 2,
+      "firstName": "Emma",
+      "lastName": "Johnson",
+      "username": "Emma.Johnson",
+      "password": "Kj82LmPq12",
+      "active": true,
+      "dateOfBirth": "2000-09-22",
+      "address": "45 Green Avenue"
+    }
+  },
+  {
+    "id": 3,
+    "trainingName": "Boxing Basics",
+    "trainingType": "BOXING",
+    "trainingDate": "2026-05-03",
+    "trainingDuration": 75,
+    "trainer": {
+      "id": 3,
+      "firstName": "Daniel",
+      "lastName": "Anderson",
+      "username": "Daniel.Anderson",
+      "password": "As12Df34Gh",
+      "active": true,
+      "specialization": "BOXING"
+    },
+    "trainee": {
+      "id": 3,
+      "firstName": "Michael",
+      "lastName": "Brown",
+      "username": "Michael.Brown",
+      "password": "Qw45RtYu89",
+      "active": false,
+      "dateOfBirth": "1995-03-15",
+      "address": "78 Sunset Boulevard"
+    }
+  }
+]

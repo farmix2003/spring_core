@@ -1,0 +1,29 @@
+[
+  {
+    "id": 1,
+    "firstName": "David",
+    "lastName": "Wilson",
+    "username": "David.Wilson",
+    "password": "Tr56Yh89Kl",
+    "active": true,
+    "specialization": "FITNESS"
+  },
+  {
+    "id": 2,
+    "firstName": "Sophia",
+    "lastName": "Taylor",
+    "username": "Sophia.Taylor",
+    "password": "Bn45Ui90Po",
+    "active": true,
+    "specialization": "YOGA"
+  },
+  {
+    "id": 3,
+    "firstName": "Daniel",
+    "lastName": "Anderson",
+    "username": "Daniel.Anderson",
+    "password": "As12Df34Gh",
+    "active": true,
+    "specialization": "BOXING"
+  }
+]

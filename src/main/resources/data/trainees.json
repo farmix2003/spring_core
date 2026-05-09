@@ -1,0 +1,32 @@
+[
+  {
+    "id": 1,
+    "firstName": "John",
+    "lastName": "Smith",
+    "username": "John.Smith",
+    "password": "aB12xY78pq",
+    "active": true,
+    "dateOfBirth": "1998-05-10",
+    "address": "12 Main Street"
+  },
+  {
+    "id": 2,
+    "firstName": "Emma",
+    "lastName": "Johnson",
+    "username": "Emma.Johnson",
+    "password": "Kj82LmPq12",
+    "active": true,
+    "dateOfBirth": "2000-09-22",
+    "address": "45 Green Avenue"
+  },
+  {
+    "id": 3,
+    "firstName": "Michael",
+    "lastName": "Brown",
+    "username": "Michael.Brown",
+    "password": "Qw45RtYu89",
+    "active": false,
+    "dateOfBirth": "1995-03-15",
+    "address": "78 Sunset Boulevard"
+  }
+]
