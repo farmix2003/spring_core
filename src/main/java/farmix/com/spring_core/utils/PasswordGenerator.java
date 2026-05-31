@@ -1,21 +1,26 @@
 package farmix.com.spring_core.utils;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.security.SecureRandom;
-import java.util.stream.Collectors;
+
 
 @Component
+@Slf4j
 public class PasswordGenerator {
 
-    private static final String CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()_+";
+    private static final String CHARACTERS =
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
     private static final int PASSWORD_LENGTH = 10;
+    private static final SecureRandom RANDOM = new SecureRandom();
 
     public String generatePassword() {
-        SecureRandom random = new SecureRandom();
-        return random.ints(PASSWORD_LENGTH, 0, CHARACTERS.length())
-                .mapToObj(CHARACTERS::charAt)
-                .map(String::valueOf)
-                .collect(Collectors.joining());
+        StringBuilder sb = new StringBuilder(PASSWORD_LENGTH);
+        for (int i = 0; i < PASSWORD_LENGTH; i++) {
+            sb.append(CHARACTERS.charAt(RANDOM.nextInt(CHARACTERS.length())));
+        }
+        log.debug("Generated random password");
+        return sb.toString();
     }
 }

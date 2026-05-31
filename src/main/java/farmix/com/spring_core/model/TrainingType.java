@@ -1,43 +1,30 @@
 package farmix.com.spring_core.model;
 
+import jakarta.persistence.*;
+import lombok.*;
+
+import java.util.List;
+
+@Entity
+@Table(name = "training_type")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class TrainingType {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "training_type_seq")
+    @SequenceGenerator(name = "training_type_seq", sequenceName = "training_type_seq", allocationSize = 1)
     private Long id;
-    private String name;
 
-    public TrainingType() {
-    }
+    @Column(name = "training_type_name", nullable = false, unique = true)
+    private String trainingTypeName;
 
-    public TrainingType(String name) {
-        this.name = name;
-    }
+    @OneToMany(mappedBy = "trainingType", fetch = FetchType.LAZY)
+    private List<Training> trainings;
 
-    public TrainingType(Long id, String name) {
-        this.id = id;
-        this.name = name;
-    }
-
-    public Long getId() {
-        return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public void setName(String name) {
-        this.name = name;
-    }
-
-    @Override
-    public String toString() {
-        return "TrainingType{" +
-                "id=" + id +
-                ", name='" + name + '\'' +
-                '}';
-    }
+    @OneToMany(mappedBy = "specialization", fetch = FetchType.LAZY)
+    private List<Trainer> trainers;
 }

@@ -1,39 +1,39 @@
 package farmix.com.spring_core.model;
 
-public class Trainer extends User{
+import jakarta.persistence.*;
+import lombok.*;
 
+import java.util.ArrayList;
+import java.util.List;
+
+@Entity
+@Table(name = "trainer")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+@ToString(exclude = {"user", "trainees", "trainings"})
+public class Trainer {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "trainer_seq")
+    @SequenceGenerator(name = "trainer_seq", sequenceName = "trainer_seq", allocationSize = 1)
     private Long id;
-    private String specialization;
 
-    public Trainer() {
-    }
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "specialization", referencedColumnName = "id")
+    private TrainingType specialization;
 
-    public Trainer(Long id, String specialization) {
-        this.id = id;
-        this.specialization = specialization;
-    }
+    @OneToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "user_id", nullable = false, unique = true)
+    private User user;
 
-    public Trainer(Long id, String firstName, String lastName, String username, String password, boolean isActive, Long id1, String specialization) {
-        super(id, firstName, lastName, username, password, isActive);
-        this.id = id1;
-        this.specialization = specialization;
-    }
+    @ManyToMany(mappedBy = "trainers", fetch = FetchType.LAZY)
+    @Builder.Default
+    private List<Trainee> trainees = new ArrayList<>();
 
-    public String getSpecialization() {
-        return specialization;
-    }
-
-    public void setSpecialization(String specialization) {
-        this.specialization = specialization;
-    }
-
-    @Override
-    public Long getId() {
-        return id;
-    }
-
-    @Override
-    public void setId(Long id) {
-        this.id = id;
-    }
+    @OneToMany(mappedBy = "trainer", fetch = FetchType.LAZY)
+    @Builder.Default
+    private List<Training> trainings = new ArrayList<>();
 }

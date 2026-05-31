@@ -1,60 +1,48 @@
 package farmix.com.spring_core.model;
 
+import jakarta.persistence.*;
+import lombok.*;
+
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
-public class Trainee extends User{
+@Entity
+@Table(name = "trainee")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+@ToString(exclude = {"user", "trainers", "trainings"})
+public class Trainee {
 
-    private long id;
-    private String address;
-    private LocalDate dateOfBirth;
+    @Id
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "trainee_seq")
+    @SequenceGenerator(name = "trainee_seq", sequenceName = "trainee_seq", allocationSize = 1)
+    private Long id;
 
-    public Trainee() {
-    }
+    @Column(name = "date_of_birth")
+    private LocalDate dateOfBirth;      // optional
 
-    public Trainee(long id, String address, LocalDate dateOfBirth) {
-        this.id = id;
-        this.address = address;
-        this.dateOfBirth = dateOfBirth;
-    }
+    @Column(name = "address")
+    private String address;             // optional
 
-    public Trainee(Long id, String firstName, String lastName, String username, String password, boolean isActive, long id1, String address, LocalDate dateOfBirth) {
-        super(id, firstName, lastName, username, password, isActive);
-        this.id = id1;
-        this.address = address;
-        this.dateOfBirth = dateOfBirth;
-    }
+    @OneToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "user_id", nullable = false, unique = true)
+    private User user;
 
-    public LocalDate getDateOfBirth() {
-        return dateOfBirth;
-    }
+    @ManyToMany(fetch = FetchType.LAZY, cascade = {CascadeType.PERSIST, CascadeType.MERGE})
+    @JoinTable(
+            name = "trainee_trainer",
+            joinColumns        = @JoinColumn(name = "trainee_id"),
+            inverseJoinColumns = @JoinColumn(name = "trainer_id")
+    )
+    @Builder.Default
+    private List<Trainer> trainers = new ArrayList<>();
 
-    public void setDateOfBirth(LocalDate dateOfBirth) {
-        this.dateOfBirth = dateOfBirth;
-    }
-
-    public String getAddress() {
-        return address;
-    }
-
-    public void setAddress(String address) {
-        this.address = address;
-    }
-
-    @Override
-    public Long getId() {
-        return id;
-    }
-
-    public void setId(long id) {
-        this.id = id;
-    }
-
-    @Override
-    public String toString() {
-        return "Trainee{" +
-                "id=" + id +
-                ", address='" + address + '\'' +
-                ", dateOfBirth=" + dateOfBirth +
-                '}';
-    }
+    @OneToMany(mappedBy = "trainee", fetch = FetchType.LAZY,
+            cascade = CascadeType.ALL, orphanRemoval = true)
+    @Builder.Default
+    private List<Training> trainings = new ArrayList<>();
 }
