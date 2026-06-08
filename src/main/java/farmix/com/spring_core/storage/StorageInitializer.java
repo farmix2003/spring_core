@@ -8,14 +8,12 @@ import farmix.com.spring_core.model.Trainer;
 import farmix.com.spring_core.model.Training;
 import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.beans.factory.config.BeanPostProcessor;
-import org.springframework.stereotype.Component;
+import org.springframework.beans.factory.config.BeanPostProcessor;;
 
 import java.io.InputStream;
 import java.util.Arrays;
 import java.util.List;
 
-@Component
 public class StorageInitializer implements BeanPostProcessor {
 
     @Value("${storage.trainees.path}")

@@ -10,7 +10,6 @@ import java.util.HashMap;
 import java.util.Map;
 
 @Getter
-@Component
 public class Storage {
 
     private final Map<Long, Trainee>  trainees =  new HashMap<>();

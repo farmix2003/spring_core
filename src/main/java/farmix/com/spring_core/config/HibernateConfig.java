@@ -58,14 +58,16 @@ public class HibernateConfig {
         // SQL logging
         props.setProperty("hibernate.show_sql",         showSql);
         props.setProperty("hibernate.format_sql",       formatSql);
-        // Connection handling — let Spring manage the current session per transaction
-        props.setProperty("hibernate.current_session_context_class", "org.springframework.orm.hibernate5.SpringSessionContext");
+        // Connection handling — use ThreadLocalSessionContext for session-per-thread pattern
+//        props.setProperty("hibernate.current_session_context_class", "org.springframework.orm.hibernate.SpringSessionContext");
         // Batching for better insert/update performance
         props.setProperty("hibernate.jdbc.batch_size",  "20");
         props.setProperty("hibernate.order_inserts",    "true");
         props.setProperty("hibernate.order_updates",    "true");
 
         factory.setHibernateProperties(props);
+
+
         return factory;
     }
 
