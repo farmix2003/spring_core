@@ -45,5 +45,9 @@ public class TrainingTypeService {
             throw e;
         }
     }
+    @Transactional(readOnly = true)
+    public long count() {
+        return trainingTypeDAO.count();
+    }
 }
 

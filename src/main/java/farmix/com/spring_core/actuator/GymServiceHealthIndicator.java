@@ -1,6 +1,7 @@
 package farmix.com.spring_core.actuator;
 
 import farmix.com.spring_core.dao.TrainingTypeDAO;
+import farmix.com.spring_core.service.TrainingTypeService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
@@ -13,12 +14,12 @@ import org.springframework.stereotype.Component;
 @Component("gymService")
 public class GymServiceHealthIndicator implements HealthIndicator {
 
-    private final TrainingTypeDAO typeDAO;
+    private final TrainingTypeService  trainingTypeService;
 
     @Override
     public @Nullable Health health() {
         try{
-            long count = typeDAO.count();
+            long count = trainingTypeService.count();
 
             if(count == 0){
                 log.info("GymService health check: TrainingType table is empty — seeding may have failed");
