@@ -2,6 +2,7 @@
 package farmix.com.spring_core.controller;
 
 import farmix.com.spring_core.facade.GymFacade;
+import farmix.com.spring_core.metrics.GymMetrics;
 import farmix.com.spring_core.req_dto.ChangeLoginRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final GymFacade facade;
+    private final GymMetrics gymMetrics;
 
     // ------------------------------------------------------------------ //
     //  3. Login
@@ -40,9 +42,10 @@ public class AuthController {
                 || facade.trainerLogin(username, password);
 
         if (!ok) {
+            gymMetrics.recordLoginFailure();
             throw new SecurityException("Invalid credentials for: " + username);
         }
-
+        gymMetrics.recordLoginSuccess();
         log.info("Login successful: username={}", username);
         return ResponseEntity.ok().build();
     }

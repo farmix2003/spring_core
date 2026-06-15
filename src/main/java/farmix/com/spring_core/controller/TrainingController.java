@@ -2,6 +2,7 @@ package farmix.com.spring_core.controller;
 
 import farmix.com.spring_core.dao.TrainingTypeDAO;
 import farmix.com.spring_core.facade.GymFacade;
+import farmix.com.spring_core.metrics.GymMetrics;
 import farmix.com.spring_core.req_dto.AddTrainingRequest;
 import farmix.com.spring_core.res_dto.TrainingTypeResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -25,6 +26,7 @@ public class TrainingController {
 
     private final GymFacade facade;
     private final TrainingTypeDAO trainingTypeRepository;
+    private final GymMetrics gymMetrics;
 
     // ------------------------------------------------------------------ //
     //  14. Add Training
@@ -43,6 +45,7 @@ public class TrainingController {
         log.debug("Add training: trainee={}, trainer={}",
                 request.getTraineeUsername(), request.getTrainerUsername());
 
+        gymMetrics.incrementTrainingsAdded();
         facade.addTraining(
                 request.getTraineeUsername(), request.getTraineePassword(),
                 request.getTrainerUsername(),

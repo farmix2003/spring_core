@@ -5,6 +5,7 @@ import farmix.com.spring_core.dao.UserDAO;
 import farmix.com.spring_core.exception.ConflictException;
 import farmix.com.spring_core.exception.ResourceNotFoundException;
 import farmix.com.spring_core.facade.GymFacade;
+import farmix.com.spring_core.metrics.GymMetrics;
 import farmix.com.spring_core.model.Trainee;
 import farmix.com.spring_core.model.Trainer;
 import farmix.com.spring_core.model.Training;
@@ -16,6 +17,7 @@ import farmix.com.spring_core.res_dto.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
@@ -32,11 +34,13 @@ import java.util.List;
 @Slf4j
 @RequestMapping("/api/trainees")
 @RequiredArgsConstructor
+@Tag(name = "Trainee", description = "Trainee registration, profile management, and training operations")
 public class TraineeController {
 
     private final GymFacade gymFacade;
     private final UserDAO  userDAO;
     private final TraineeDAO traineeDAO;
+    private final GymMetrics gymMetrics;
 
     @Operation(summary = "Register a new trainee",
             description = "Creates a new trainee profile and auto-generates username and password")
@@ -51,6 +55,8 @@ public class TraineeController {
         log.debug("Registering trainee: {} {}", traineeRegistrationRequest.getFirstName(), traineeRegistrationRequest.getLastName());
 
         validateNotAlreadyTrainer(traineeRegistrationRequest.getFirstName(), traineeRegistrationRequest.getLastName());
+
+        gymMetrics.incrementTraineeRegistrations();
 
         Trainee trainee = gymFacade.createTrainee(
                 traineeRegistrationRequest.getFirstName(),
@@ -76,7 +82,10 @@ public class TraineeController {
                                                                     @RequestHeader("Authorization") String password
                                                                     ) {
        log.debug("Get trainee profile by username: {} {}", username, password);
-       Trainee trainee = gymFacade.getTraineeProfile(username, password).orElseThrow(() -> new ResourceNotFoundException("Trainee not found"+username));
+       Trainee trainee = gymMetrics.getTraineeProfileFetchTimer().record(() ->
+           gymFacade.getTraineeProfile(username, password)
+                   .orElseThrow(() -> new ResourceNotFoundException("Trainee not found"+username))
+               );
        return ResponseEntity.ok(toProfileResponse(trainee));
     }
 

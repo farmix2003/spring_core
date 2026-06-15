@@ -4,6 +4,7 @@ import farmix.com.spring_core.dao.UserDAO;
 import farmix.com.spring_core.exception.ConflictException;
 import farmix.com.spring_core.exception.ResourceNotFoundException;
 import farmix.com.spring_core.facade.GymFacade;
+import farmix.com.spring_core.metrics.GymMetrics;
 import farmix.com.spring_core.model.Trainee;
 import farmix.com.spring_core.model.Trainer;
 import farmix.com.spring_core.model.Training;
@@ -33,6 +34,7 @@ public class TrainerController {
 
     private final GymFacade gymFacade;
     private final UserDAO userDAO;
+    private final GymMetrics gymMetrics;
 
     @Operation(summary = "Register a new trainer",
             description = "Creates a new trainer profile and auto-generates username and password")
@@ -48,7 +50,7 @@ public class TrainerController {
         log.debug("Registering trainer: {} {}", request.getFirstName(), request.getLastName());
 
         validateNotAlreadyTrainee(request.getFirstName(), request.getLastName());
-
+        gymMetrics.incrementTrainerRegistrations();
         Trainer trainer = gymFacade.createTrainer(
                 request.getFirstName(), request.getLastName(),
                 request.getSpecializationId());
@@ -59,9 +61,6 @@ public class TrainerController {
                         trainer.getUser().getPassword()));
     }
 
-    // ------------------------------------------------------------------ //
-    //  8. Get Trainer Profile
-    // ------------------------------------------------------------------ //
     @Operation(summary = "Get trainer profile by username")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Profile returned"),
@@ -75,15 +74,13 @@ public class TrainerController {
 
         log.debug("Get trainer profile: username={}", username);
 
-        Trainer trainer = gymFacade.getTrainerProfile(username, password)
-                .orElseThrow(() -> new ResourceNotFoundException("Trainer not found: " + username));
+        Trainer trainer = gymMetrics.getTrainerProfileFetchTimer().record(() ->
+                gymFacade.getTrainerProfile(username, password)
+                        .orElseThrow(() -> new ResourceNotFoundException("Trainer not found: " + username)));
 
         return ResponseEntity.ok(toProfileResponse(trainer));
     }
 
-    // ------------------------------------------------------------------ //
-    //  9. Update Trainer Profile
-    // ------------------------------------------------------------------ //
     @Operation(summary = "Update trainer profile (specialization is read-only)")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Profile updated"),
@@ -105,9 +102,6 @@ public class TrainerController {
         return ResponseEntity.ok(toUpdateResponse(trainer));
     }
 
-    // ------------------------------------------------------------------ //
-    //  13. Get Trainer Trainings List
-    // ------------------------------------------------------------------ //
     @Operation(summary = "Get trainer's training list with optional filters")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "List returned"),
@@ -139,9 +133,6 @@ public class TrainerController {
         return ResponseEntity.ok(response);
     }
 
-    // ------------------------------------------------------------------ //
-    //  16. Activate / De-activate Trainer
-    // ------------------------------------------------------------------ //
     @Operation(summary = "Toggle trainer active status (not idempotent)")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Status toggled"),
@@ -156,9 +147,6 @@ public class TrainerController {
         return ResponseEntity.ok().build();
     }
 
-    // ------------------------------------------------------------------ //
-    //  Mapping helpers
-    // ------------------------------------------------------------------ //
     private TrainerProfileResponse toProfileResponse(Trainer trainer) {
         String spec = trainer.getSpecialization() != null
                 ? trainer.getSpecialization().getTrainingTypeName() : null;
