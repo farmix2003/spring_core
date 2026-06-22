@@ -56,8 +56,9 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGeneral(Exception ex) {
         log.error("Unexpected error: {}", ex.getMessage(), ex);
+        ex.printStackTrace();
         return build(HttpStatus.INTERNAL_SERVER_ERROR, "Internal Server Error",
-                "An unexpected error occurred");
+                "An unexpected error occurred: " + ex.getClass().getSimpleName() + " - " + ex.getMessage());
     }
 
     @ExceptionHandler(MissingServletRequestParameterException.class)

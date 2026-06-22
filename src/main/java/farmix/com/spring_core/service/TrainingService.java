@@ -43,6 +43,15 @@ public class TrainingService {
                 username, fromDate, toDate, trainerName, trainingTypeName);
     }
 
+    @Transactional(readOnly = true)
+    public List<Training> getTraineeTrainings(String username,
+                                              LocalDate fromDate, LocalDate toDate,
+                                              String trainerName, String trainingTypeName) {
+        log.debug("Fetching trainings for authenticated trainee: username={}", username);
+        return trainingRepository.findTraineeTrainings(
+                username, fromDate, toDate, trainerName, trainingTypeName);
+    }
+
     // ------------------------------------------------------------------ //
     //  15. Get Trainer Trainings List with optional criteria
     // ------------------------------------------------------------------ //
@@ -54,6 +63,13 @@ public class TrainingService {
         if (!trainerService.authenticate(username, password)) {
             throw new SecurityException("Invalid credentials for trainer: " + username);
         }
+        return trainingRepository.findTrainerTrainings(username, fromDate, toDate, traineeName);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Training> getTrainerTrainings(String username, LocalDate fromDate, LocalDate toDate,
+                                              String traineeName) {
+        log.debug("Fetching trainings for authenticated trainer: username={}", username);
         return trainingRepository.findTrainerTrainings(username, fromDate, toDate, traineeName);
     }
 

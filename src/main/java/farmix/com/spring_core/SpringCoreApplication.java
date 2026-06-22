@@ -22,6 +22,9 @@ public class SpringCoreApplication {
      */
     @Bean
     CommandLineRunner seedTrainingTypes(TrainingTypeService trainingTypeService) {
-        return args -> trainingTypeService.seedTrainingTypes();
+        return args -> {
+            trainingTypeService.seedTrainingTypes();
+            log.info("=== DEBUG: SecurityConfig bean loaded, matchers registered ===");
+        };
     }
 }

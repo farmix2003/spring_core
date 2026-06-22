@@ -56,9 +56,11 @@ class TrainerServiceTest {
         when(trainingTypeRepository.findById(1L)).thenReturn(Optional.of(specialization));
         when(trainerRepository.save(any(Trainer.class))).thenReturn(trainer);
 
-        Trainer result = trainerService.createTrainer("John", "Doe", 1L);
+        TrainerService.TrainerCreationResult result = trainerService.createTrainer("John", "Doe", 1L);
 
         assertThat(result).isNotNull();
+        assertThat(result.trainer()).isNotNull();
+        assertThat(result.rawPassword()).isNotNull();
         verify(trainerRepository).save(any(Trainer.class));
     }
 

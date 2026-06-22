@@ -8,4 +8,6 @@ import lombok.Data;
 public class RegistrationResponse {
     private String username;
     private String password;
+    /** Bearer token issued immediately on registration — task requirement #6. */
+    private String token;
 }

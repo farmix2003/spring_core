@@ -2,6 +2,8 @@ package farmix.com.spring_core.service;
 
 import farmix.com.spring_core.dao.TrainerDAO;
 import farmix.com.spring_core.dao.TrainingTypeDAO;
+import farmix.com.spring_core.dao.UserDAO;
+import farmix.com.spring_core.exception.ConflictException;
 import farmix.com.spring_core.model.Trainer;
 import farmix.com.spring_core.model.TrainingType;
 import farmix.com.spring_core.model.User;
@@ -9,52 +11,54 @@ import farmix.com.spring_core.utils.PasswordGenerator;
 import farmix.com.spring_core.utils.UsernameGenerator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.Optional;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class TrainerService {
 
-    private final TrainerDAO trainerRepository;
-    private final TrainingTypeDAO trainingTypeRepository;
-    private final UsernameGenerator generator;
-    private final PasswordGenerator passwordGenerator;
+    private final TrainerDAO trainerDAO;
+    private final TrainingTypeDAO trainingTypeDAO;
+    private final UserDAO userDAO;
+    private final PasswordGenerator generator;
+    private final UsernameGenerator usernameGenerator;
+    private final PasswordEncoder passwordEncoder;
 
-    // ------------------------------------------------------------------ //
-    //  1. Create Trainer profile
-    //  Transaction needed: reads existing usernames + writes User + Trainer
-    // ------------------------------------------------------------------ //
+    /**
+     * Returns the raw (plaintext) generated password — this is the ONLY
+     * place the plaintext is ever available, so it can be returned once
+     * to the caller (REST response). Only the bcrypt hash is persisted.
+     */
+    public record TrainerCreationResult(Trainer trainer, String rawPassword) {}
+
     @Transactional
-    public Trainer createTrainer(String firstName, String lastName, Long specializationId) {
+    public TrainerCreationResult createTrainer(String firstName, String lastName, Long specializationId) {
         log.info("Creating trainer: {} {}", firstName, lastName);
         validateNotBlank(firstName, "First name");
         validateNotBlank(lastName,  "Last name");
+        validateNotAlreadyTrainee(firstName, lastName);
 
         TrainingType specialization = null;
         if (specializationId != null) {
-            specialization = trainingTypeRepository.findById(specializationId)
+            specialization = trainingTypeDAO.findById(specializationId)
                     .orElseThrow(() -> new IllegalArgumentException(
                             "TrainingType not found: " + specializationId));
         }
-         List<Trainer> allTrainers = trainerRepository.findAll();
-         Set<String> set = allTrainers.stream()
-                .map(t -> t.getUser().getUsername())
-                .collect(Collectors.toSet());
-        String username = generator.generateUniqueUsername(firstName, lastName);
-        String password = passwordGenerator.generatePassword();
+
+        String username     = usernameGenerator.generateUniqueUsername(firstName, lastName);
+        String rawPassword   = generator.generatePassword();
+        String hashedPassword = passwordEncoder.encode(rawPassword);
 
         User user = User.builder()
                 .firstName(firstName)
                 .lastName(lastName)
                 .username(username)
-                .password(password)
+                .password(hashedPassword)
                 .isActive(true)
                 .build();
 
@@ -64,105 +68,84 @@ public class TrainerService {
                 .build();
 
         user.setTrainer(trainer);
-        Trainer saved = trainerRepository.save(trainer);
+        userDAO.save(user);
+        Trainer saved = trainerDAO.save(trainer);
         log.info("Trainer created: username={}", username);
-        return saved;
+
+        return new TrainerCreationResult(saved, rawPassword);
     }
 
-    // ------------------------------------------------------------------ //
-    //  4. Trainer username and password matching
-    //  Read-only transaction: just a SELECT
-    // ------------------------------------------------------------------ //
     @Transactional(readOnly = true)
-    public boolean authenticate(String username, String password) {
+    public boolean authenticate(String username, String rawPassword) {
         log.debug("Authenticating trainer username={}", username);
-        return trainerRepository.findByUsername(username)
-                .map(t -> t.getUser().getPassword().equals(password))
+        return trainerDAO.findByUsername(username)
+                .map(t -> passwordEncoder.matches(rawPassword, t.getUser().getPassword()))
                 .orElse(false);
     }
 
-    // ------------------------------------------------------------------ //
-    //  5. Select Trainer profile by username
-    // ------------------------------------------------------------------ //
     @Transactional(readOnly = true)
     public Optional<Trainer> findByUsername(String username) {
-        log.debug("Fetching trainer: username={}", username);
-        return trainerRepository.findByUsername(username);
+        return trainerDAO.findByUsername(username);
     }
 
-    // ------------------------------------------------------------------ //
-    //  8. Trainer password change
-    //  Transaction: read + write in one unit
-    // ------------------------------------------------------------------ //
     @Transactional
-    public void changePassword(String username, String oldPassword, String newPassword) {
+    public void changePassword(String username, String oldRawPassword, String newRawPassword) {
         log.info("Changing password for trainer: username={}", username);
-        validateNotBlank(newPassword, "New password");
-        Trainer trainer = authenticateOrThrow(username, oldPassword);
-        trainer.getUser().setPassword(newPassword);
-        // dirty-checking: Hibernate detects the change and issues UPDATE on commit
+        validateNotBlank(newRawPassword, "New password");
+
+        Trainer trainer = authenticateOrThrow(username, oldRawPassword);
+        trainer.getUser().setPassword(passwordEncoder.encode(newRawPassword));
         log.info("Password updated for trainer: username={}", username);
     }
 
-    // ------------------------------------------------------------------ //
-    //  9. Update trainer profile
-    // ------------------------------------------------------------------ //
     @Transactional
     public Trainer updateTrainer(String username, String password,
                                  String newFirstName, String newLastName,
                                  Long newSpecializationId, Boolean isActive) {
-        log.info("Updating trainer profile: username={}", username);
         Trainer trainer = authenticateOrThrow(username, password);
 
-        if (newFirstName != null && !newFirstName.isBlank())
-            trainer.getUser().setFirstName(newFirstName);
-        if (newLastName != null && !newLastName.isBlank())
-            trainer.getUser().setLastName(newLastName);
-        if (isActive != null)
-            trainer.getUser().setIsActive(isActive);
+        if (newFirstName != null && !newFirstName.isBlank()) trainer.getUser().setFirstName(newFirstName);
+        if (newLastName  != null && !newLastName.isBlank())  trainer.getUser().setLastName(newLastName);
+        if (isActive     != null)                             trainer.getUser().setIsActive(isActive);
         if (newSpecializationId != null) {
-            TrainingType spec = trainingTypeRepository.findById(newSpecializationId)
+            TrainingType spec = trainingTypeDAO.findById(newSpecializationId)
                     .orElseThrow(() -> new IllegalArgumentException(
                             "TrainingType not found: " + newSpecializationId));
             trainer.setSpecialization(spec);
         }
-        // dirty-checking handles the UPDATE
-        log.info("Trainer profile updated: username={}", username);
         return trainer;
     }
 
-    // ------------------------------------------------------------------ //
-    //  12. Activate / De-activate trainer  — NOT idempotent (toggles)
-    // ------------------------------------------------------------------ //
     @Transactional
     public void toggleActive(String username, String password) {
-        log.info("Toggling active for trainer: username={}", username);
         Trainer trainer = authenticateOrThrow(username, password);
         boolean current = trainer.getUser().getIsActive();
         trainer.getUser().setIsActive(!current);
         log.info("Trainer username={} isActive: {} -> {}", username, current, !current);
     }
 
-    // ------------------------------------------------------------------ //
-    //  Internal helper — used by other services that need trainer auth
-    // ------------------------------------------------------------------ //
     @Transactional(readOnly = true)
     public Trainer authenticateOrThrow(String username, String password) {
-        Trainer trainer = trainerRepository.findByUsername(username)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Trainer not found: " + username));
-        if (!trainer.getUser().getPassword().equals(password)) {
+        Trainer trainer = trainerDAO.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("Trainer not found: " + username));
+        if (!passwordEncoder.matches(password, trainer.getUser().getPassword())) {
             throw new SecurityException("Invalid credentials for trainer: " + username);
         }
         return trainer;
     }
 
-    // ------------------------------------------------------------------ //
-    //  Validation helper
-    // ------------------------------------------------------------------ //
     private void validateNotBlank(String value, String field) {
         if (value == null || value.isBlank()) {
             throw new IllegalArgumentException(field + " must not be blank");
         }
+    }
+
+    private void validateNotAlreadyTrainee(String firstName, String lastName) {
+        String base = firstName.trim() + "." + lastName.trim();
+        userDAO.findByUsername(base).ifPresent(u -> {
+            if (u.getTrainee() != null) {
+                throw new ConflictException("User is already registered as a trainee: " + base);
+            }
+        });
     }
 }

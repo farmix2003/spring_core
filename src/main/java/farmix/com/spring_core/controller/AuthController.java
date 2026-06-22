@@ -1,9 +1,12 @@
 
 package farmix.com.spring_core.controller;
 
+import farmix.com.spring_core.config.JwtTokenProvider;
 import farmix.com.spring_core.facade.GymFacade;
 import farmix.com.spring_core.metrics.GymMetrics;
 import farmix.com.spring_core.req_dto.ChangeLoginRequest;
+import farmix.com.spring_core.res_dto.AuthResponse;
+import farmix.com.spring_core.service.BruteForceProtectionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -11,6 +14,10 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.annotation.*;
 
 @Slf4j
@@ -21,6 +28,9 @@ public class AuthController {
 
     private final GymFacade facade;
     private final GymMetrics gymMetrics;
+    private final JwtTokenProvider jwtTokenProvider;
+    private final AuthenticationManager authenticationManager;
+    private final BruteForceProtectionService bruteForceProtectionService;
 
     // ------------------------------------------------------------------ //
     //  3. Login
@@ -31,23 +41,36 @@ public class AuthController {
             @ApiResponse(responseCode = "200", description = "Login successful"),
             @ApiResponse(responseCode = "401", description = "Invalid credentials")
     })
-    @GetMapping("/login")
-    public ResponseEntity<Void> login(
+    @RequestMapping(value = "/login", method = {RequestMethod.GET, RequestMethod.POST})
+    public ResponseEntity<AuthResponse> login(
             @RequestParam String username,
             @RequestParam String password) {
 
         log.debug("Login attempt: username={}", username);
 
-        boolean ok = facade.traineeLogin(username, password)
-                || facade.trainerLogin(username, password);
+        if (bruteForceProtectionService.isBlocked(username)) {
+            long seconds = bruteForceProtectionService.getRemainingLockSeconds(username);
+            gymMetrics.recordLoginFailure();
+            throw new SecurityException("User is blocked for " + seconds + " seconds: " + username);
+        }
 
-        if (!ok) {
+        Authentication authentication;
+        try {
+            authentication = authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(username, password));
+        } catch (AuthenticationException ex) {
+            log.warn("Login failed for username={}: {}", username, ex.getClass().getSimpleName());
+            bruteForceProtectionService.registerFailedAttempt(username);
             gymMetrics.recordLoginFailure();
             throw new SecurityException("Invalid credentials for: " + username);
         }
+
+        String token = jwtTokenProvider.generateToken(authentication);
+
+        bruteForceProtectionService.registerSuccessfulLogin(username);
         gymMetrics.recordLoginSuccess();
         log.info("Login successful: username={}", username);
-        return ResponseEntity.ok().build();
+        return ResponseEntity.ok(new AuthResponse(token, "Bearer"));
     }
 
     // ------------------------------------------------------------------ //

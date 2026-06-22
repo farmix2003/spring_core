@@ -63,7 +63,7 @@ public class TraineeServiceTest {
         when(passwordGenerator.generatePassword()).thenReturn("pass1234");
         when(traineeRepository.save(any(Trainee.class))).thenReturn(trainee);
 
-        Trainee res = traineeService.createTrainee("Mason", "Smith", LocalDate.of(1990, 1, 11), "123 Main St");
+        Trainee res = traineeService.createTrainee("Mason", "Smith", LocalDate.of(1990, 1, 11), "123 Main St").trainee();
 
         assertThat(res).isNotNull();
         verify(traineeRepository).save(any(Trainee.class));

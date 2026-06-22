@@ -1,5 +1,6 @@
 package farmix.com.spring_core.controller;
 
+import farmix.com.spring_core.config.JwtTokenProvider;
 import farmix.com.spring_core.dao.UserDAO;
 import farmix.com.spring_core.exception.ConflictException;
 import farmix.com.spring_core.exception.ResourceNotFoundException;
@@ -12,6 +13,8 @@ import farmix.com.spring_core.req_dto.ActivateDeactivateRequest;
 import farmix.com.spring_core.req_dto.TrainerRegistrationRequest;
 import farmix.com.spring_core.req_dto.UpdateTrainerRequest;
 import farmix.com.spring_core.res_dto.*;
+import farmix.com.spring_core.service.TraineeService;
+import farmix.com.spring_core.service.TrainerService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -21,6 +24,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -35,6 +42,7 @@ public class TrainerController {
     private final GymFacade gymFacade;
     private final UserDAO userDAO;
     private final GymMetrics gymMetrics;
+    private final JwtTokenProvider jwtTokenProvider;
 
     @Operation(summary = "Register a new trainer",
             description = "Creates a new trainer profile and auto-generates username and password")
@@ -49,16 +57,27 @@ public class TrainerController {
 
         log.debug("Registering trainer: {} {}", request.getFirstName(), request.getLastName());
 
-        validateNotAlreadyTrainee(request.getFirstName(), request.getLastName());
         gymMetrics.incrementTrainerRegistrations();
-        Trainer trainer = gymFacade.createTrainer(
-                request.getFirstName(), request.getLastName(),
-                request.getSpecializationId());
+        TrainerService.TrainerCreationResult result = gymFacade.createTrainer(
+                request.getFirstName(),
+                request.getLastName(),
+                request.getSpecializationId()
+        );
+
+        Trainer trainer = result.trainer();
+        String password = result.rawPassword();
+
+        Authentication authentication = new UsernamePasswordAuthenticationToken(
+                trainer.getUser().getUsername(), null,
+                List.of(new SimpleGrantedAuthority("ROLE_TRAINER")));
+        String token = jwtTokenProvider.generateToken(authentication);
 
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(new RegistrationResponse(
                         trainer.getUser().getUsername(),
-                        trainer.getUser().getPassword()));
+                        password,
+                        token
+                        ));
     }
 
     @Operation(summary = "Get trainer profile by username")
@@ -68,14 +87,13 @@ public class TrainerController {
             @ApiResponse(responseCode = "404", description = "Trainer not found")
     })
     @GetMapping("/{username}")
-    public ResponseEntity<TrainerProfileResponse> getProfile(
-            @PathVariable String username,
-            @RequestHeader("Authorization") String password) {
+    public ResponseEntity<TrainerProfileResponse> getProfile(@PathVariable String username) {
+        requireSameAuthenticatedUser(username);
 
         log.debug("Get trainer profile: username={}", username);
 
         Trainer trainer = gymMetrics.getTrainerProfileFetchTimer().record(() ->
-                gymFacade.getTrainerProfile(username, password)
+                gymFacade.getTrainerProfile(username)
                         .orElseThrow(() -> new ResourceNotFoundException("Trainer not found: " + username)));
 
         return ResponseEntity.ok(toProfileResponse(trainer));
@@ -110,15 +128,14 @@ public class TrainerController {
     @GetMapping("/{username}/trainings")
     public ResponseEntity<List<TrainingResponse>> getTrainings(
             @PathVariable String username,
-            @RequestHeader("Authorization") String password,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(required = false) String traineeName) {
+        requireSameAuthenticatedUser(username);
 
         log.debug("Get trainings for trainer: username={}", username);
 
-        List<Training> trainings = gymFacade.getTrainerTrainings(
-                username, password, from, to, traineeName);
+        List<Training> trainings = gymFacade.getTrainerTrainings(username, from, to, traineeName);
 
         List<TrainingResponse> response = trainings.stream()
                 .map(t -> new TrainingResponse(
@@ -185,6 +202,13 @@ public class TrainerController {
                 t.getUser().getUsername(),
                 t.getUser().getFirstName(),
                 t.getUser().getLastName());
+    }
+
+    private void requireSameAuthenticatedUser(String username) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !username.equals(authentication.getName())) {
+            throw new SecurityException("Authenticated user cannot access trainer: " + username);
+        }
     }
 
     private void validateNotAlreadyTrainee(String firstName, String lastName) {

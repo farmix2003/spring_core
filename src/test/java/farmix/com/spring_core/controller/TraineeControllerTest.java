@@ -11,6 +11,7 @@ import farmix.com.spring_core.model.Trainer;
 import farmix.com.spring_core.model.User;
 import farmix.com.spring_core.req_dto.TraineeRegistrationRequest;
 import farmix.com.spring_core.req_dto.UpdateTraineeRequest;
+import farmix.com.spring_core.service.TraineeService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -72,7 +73,8 @@ class TraineeControllerTest {
         req.setLastName("Smith");
 
         when(userRepository.findByUsername(anyString())).thenReturn(Optional.empty());
-        when(facade.createTrainee("Alice", "Smith", null, null)).thenReturn(trainee);
+        when(facade.createTrainee("Alice", "Smith", null, null))
+                .thenReturn(new TraineeService.TraineeCreationResult(trainee, "rawPassword123"));
 
         mockMvc.perform(post("/api/trainees/register")
                         .contentType(MediaType.APPLICATION_JSON)

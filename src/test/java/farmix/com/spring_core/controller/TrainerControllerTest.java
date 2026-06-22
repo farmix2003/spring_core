@@ -10,6 +10,7 @@ import farmix.com.spring_core.model.TrainingType;
 import farmix.com.spring_core.model.User;
 import farmix.com.spring_core.req_dto.TrainerRegistrationRequest;
 import farmix.com.spring_core.req_dto.UpdateTrainerRequest;
+import farmix.com.spring_core.service.TrainerService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -71,7 +72,8 @@ class TrainerControllerTest {
         req.setSpecializationId(1L);
 
         when(userRepository.findByUsername(anyString())).thenReturn(Optional.empty());
-        when(facade.createTrainer("John", "Doe", 1L)).thenReturn(trainer);
+        when(facade.createTrainer("John", "Doe", 1L))
+                .thenReturn(new TrainerService.TrainerCreationResult(trainer, "rawPassword123"));
 
         mockMvc.perform(post("/api/trainers/register")
                         .contentType(MediaType.APPLICATION_JSON)
