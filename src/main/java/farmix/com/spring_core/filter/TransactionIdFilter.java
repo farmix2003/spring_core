@@ -17,16 +17,19 @@ import java.util.UUID;
 @Order(1) // Ensure this filter runs before others
 public class TransactionIdFilter implements Filter {
 
-    private static final String TRANSACTION_ID_HEADER = "X-Transaction-ID";
-    private static final String TRANSACTION_ID_HEADER_VALUE = "X-Transaction-ID";
+    public static final String TRANSACTION_ID_HEADER = "X-Transaction-ID";
+    public static final String TRANSACTION_ID_MDC_KEY = "transactionId";
 
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain) throws IOException, ServletException {
         HttpServletRequest httpRequest = (HttpServletRequest) request;
         HttpServletResponse httpResponse = (HttpServletResponse) response;
 
-        String transactionId = UUID.randomUUID().toString();
-        MDC.put(TRANSACTION_ID_HEADER_VALUE, transactionId);
+        String transactionId = httpRequest.getHeader(TRANSACTION_ID_HEADER);
+        if (transactionId == null || transactionId.isBlank()) {
+            transactionId = UUID.randomUUID().toString();
+        }
+        MDC.put(TRANSACTION_ID_MDC_KEY, transactionId);
 
         httpResponse.addHeader(TRANSACTION_ID_HEADER, transactionId);
 
@@ -36,7 +39,7 @@ public class TransactionIdFilter implements Filter {
             chain.doFilter(request, response);
         }finally {
             log.info("TransactionIdFilter finished transactionId={}", transactionId);
-            MDC.remove(TRANSACTION_ID_HEADER_VALUE);
+            MDC.remove(TRANSACTION_ID_MDC_KEY);
         }
 
     }

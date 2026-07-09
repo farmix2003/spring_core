@@ -65,6 +65,14 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/trainees/register").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/trainers/register").permitAll()
                         .requestMatchers("/api/auth/login").permitAll()
+                        .requestMatchers(
+                                "/swagger-ui.html",
+                                "/swagger-ui/**",
+                                "/api-docs",
+                                "/api-docs/**",
+                                "/v3/api-docs",
+                                "/v3/api-docs/**"
+                        ).permitAll()
                         // All other endpoints require authentication
                         .anyRequest().authenticated()
                 )

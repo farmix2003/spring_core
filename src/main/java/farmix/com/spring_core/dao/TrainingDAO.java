@@ -9,6 +9,7 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 @Slf4j
 @Repository
@@ -21,6 +22,15 @@ public class TrainingDAO {
         sessionFactory.getCurrentSession().persist(training);
         log.debug("Saved training id={}", training.getId());
         return training;
+    }
+
+    public Optional<Training> findById(Long id) {
+        return Optional.ofNullable(sessionFactory.getCurrentSession().find(Training.class, id));
+    }
+
+    public void delete(Training training) {
+        sessionFactory.getCurrentSession().remove(training);
+        log.debug("Deleted training id={}", training.getId());
     }
 
     /**

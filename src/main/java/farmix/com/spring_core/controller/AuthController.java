@@ -6,6 +6,7 @@ import farmix.com.spring_core.facade.GymFacade;
 import farmix.com.spring_core.metrics.GymMetrics;
 import farmix.com.spring_core.req_dto.ChangeLoginRequest;
 import farmix.com.spring_core.res_dto.AuthResponse;
+import farmix.com.spring_core.security.TokenBlacklistService;
 import farmix.com.spring_core.service.BruteForceProtectionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -31,6 +32,7 @@ public class AuthController {
     private final JwtTokenProvider jwtTokenProvider;
     private final AuthenticationManager authenticationManager;
     private final BruteForceProtectionService bruteForceProtectionService;
+    private final TokenBlacklistService tokenBlacklistService;
 
     // ------------------------------------------------------------------ //
     //  3. Login
@@ -71,6 +73,22 @@ public class AuthController {
         gymMetrics.recordLoginSuccess();
         log.info("Login successful: username={}", username);
         return ResponseEntity.ok(new AuthResponse(token, "Bearer"));
+    }
+
+    @Operation(summary = "Logout current JWT token")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Logout successful"),
+            @ApiResponse(responseCode = "401", description = "Bearer token is missing or invalid")
+    })
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(@RequestHeader("Authorization") String authorization) {
+        if (authorization == null || !authorization.startsWith("Bearer ")) {
+            throw new SecurityException("Bearer token is required");
+        }
+
+        tokenBlacklistService.blacklist(authorization.substring(7));
+        log.info("Logout successful");
+        return ResponseEntity.ok().build();
     }
 
     // ------------------------------------------------------------------ //

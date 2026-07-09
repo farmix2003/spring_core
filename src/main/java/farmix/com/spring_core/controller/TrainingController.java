@@ -32,7 +32,7 @@ public class TrainingController {
     //  14. Add Training
     // ------------------------------------------------------------------ //
     @Operation(summary = "Add a new training session",
-            description = "Trainee must authenticate. Training update/delete is not supported via REST.")
+            description = "Trainee must authenticate. The trainer workload service is updated after creation.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Training added"),
             @ApiResponse(responseCode = "400", description = "Validation error"),
@@ -55,6 +55,18 @@ public class TrainingController {
                 request.getTrainingDuration());
 
         return ResponseEntity.ok().build();
+    }
+
+    @Operation(summary = "Cancel/delete a training session")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Training deleted"),
+            @ApiResponse(responseCode = "404", description = "Training not found")
+    })
+    @DeleteMapping("/{trainingId}")
+    public ResponseEntity<Void> deleteTraining(@PathVariable Long trainingId) {
+        log.debug("Delete training: id={}", trainingId);
+        facade.deleteTraining(trainingId);
+        return ResponseEntity.noContent().build();
     }
 
     // ------------------------------------------------------------------ //

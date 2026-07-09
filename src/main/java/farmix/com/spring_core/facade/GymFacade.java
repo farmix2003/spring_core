@@ -122,6 +122,10 @@ public class GymFacade {
                 trainingName, trainingTypeId, trainingDate, duration);
     }
 
+    public void deleteTraining(Long trainingId) {
+        trainingService.deleteTraining(trainingId);
+    }
+
     public List<Trainer> getUnassignedTrainers(String traineeUsername, String traineePassword) {
         return traineeService.getUnassignedTrainers(traineeUsername, traineePassword);
     }
