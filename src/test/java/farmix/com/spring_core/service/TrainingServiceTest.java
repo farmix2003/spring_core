@@ -3,6 +3,7 @@ import farmix.com.spring_core.dao.TraineeDAO;
 import farmix.com.spring_core.dao.TrainerDAO;
 import farmix.com.spring_core.dao.TrainingDAO;
 import farmix.com.spring_core.dao.TrainingTypeDAO;
+import farmix.com.spring_core.integration.workload.TrainerWorkloadEvent;
 import farmix.com.spring_core.model.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -29,6 +31,7 @@ class TrainingServiceTest {
     @Mock private TrainingTypeDAO trainingTypeRepository;
     @Mock private TraineeService traineeService;
     @Mock private TrainerService trainerService;
+    @Mock private ApplicationEventPublisher eventPublisher;
 
     @InjectMocks private TrainingService trainingService;
 
@@ -75,6 +78,7 @@ class TrainingServiceTest {
         assertThat(result).isNotNull();
         assertThat(result.getTrainingName()).isEqualTo("Morning Yoga");
         verify(trainingRepository).save(any(Training.class));
+        verify(eventPublisher).publishEvent(any(TrainerWorkloadEvent.class));
     }
 
     @Test

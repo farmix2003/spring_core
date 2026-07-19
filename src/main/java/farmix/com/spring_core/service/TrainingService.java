@@ -6,13 +6,15 @@ import farmix.com.spring_core.dao.TrainingDAO;
 import farmix.com.spring_core.dao.TrainingTypeDAO;
 import farmix.com.spring_core.exception.ResourceNotFoundException;
 import farmix.com.spring_core.integration.workload.TrainerWorkloadAction;
-import farmix.com.spring_core.integration.workload.TrainerWorkloadClient;
+import farmix.com.spring_core.integration.workload.TrainerWorkloadEvent;
+import farmix.com.spring_core.integration.workload.TrainerWorkloadRequest;
 import farmix.com.spring_core.model.Trainee;
 import farmix.com.spring_core.model.Trainer;
 import farmix.com.spring_core.model.Training;
 import farmix.com.spring_core.model.TrainingType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,7 +32,7 @@ public class TrainingService {
     private final TrainingTypeDAO trainingTypeRepository;
     private final TraineeService         traineeService;
     private final TrainerService         trainerService;
-    private final TrainerWorkloadClient trainerWorkloadClient;
+    private final ApplicationEventPublisher eventPublisher;
 
     // ------------------------------------------------------------------ //
     //  14. Get Trainee Trainings List with optional criteria
@@ -118,7 +120,7 @@ public class TrainingService {
 
         Training saved = trainingRepository.save(training);
         log.info("Training added: id={}", saved.getId());
-        trainerWorkloadClient.sendTrainingWorkload(saved, TrainerWorkloadAction.ADD);
+        publishTrainerWorkload(saved, TrainerWorkloadAction.ADD);
         return saved;
     }
 
@@ -131,9 +133,23 @@ public class TrainingService {
         Training training = trainingRepository.findById(trainingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Training not found: " + trainingId));
 
-        trainerWorkloadClient.sendTrainingWorkload(training, TrainerWorkloadAction.DELETE);
+        publishTrainerWorkload(training, TrainerWorkloadAction.DELETE);
         trainingRepository.delete(training);
         log.info("Training deleted: id={}", trainingId);
+    }
+
+    private void publishTrainerWorkload(Training training, TrainerWorkloadAction action) {
+        Trainer trainer = training.getTrainer();
+        TrainerWorkloadRequest request = new TrainerWorkloadRequest(
+                trainer.getUser().getUsername(),
+                trainer.getUser().getFirstName(),
+                trainer.getUser().getLastName(),
+                trainer.getUser().getIsActive(),
+                training.getTrainingDate(),
+                training.getTrainingDuration(),
+                action
+        );
+        eventPublisher.publishEvent(new TrainerWorkloadEvent(request));
     }
 
     private void validateNotBlank(String value, String field) {
